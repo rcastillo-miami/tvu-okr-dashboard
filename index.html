@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TVU IP Distribution â OKR Dashboard (Live)</title>
+<style>
+  :root {
+    --tvu-green: #2AC93A;
+    --tvu-green-dark: #1FA82E;
+    --tvu-black: #0B0B0B;
+    --tvu-gray: #AFABB3;
+    --bg: #F5F5F5;
+    --card-bg: #FFFFFF;
+    --text: #1A1A1A;
+    --text-muted: #6B7280;
+    --green: #22C55E;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --border: #E5E7EB;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Open Sans', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ââ Header ââ */
+  .header {
+    background: var(--tvu-black);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header h1 { color: #FFF; font-size: 20px; font-weight: 700; }
+  .header h1 span { color: var(--tvu-green); }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .last-updated { color: var(--tvu-gray); font-size: 12px; }
+  .refresh-btn {
+    background: var(--tvu-green);
+    color: var(--tvu-black);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .refresh-btn:hover { opacity: 0.85; }
+  .auto-badge {
+    background: rgba(42,201,58,0.15);
+    color: var(--tvu-green);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--tvu-green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+    margin-right: 4px;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ââ Loading ââ */
+  .loading {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .loading .spinner {
+    width: 40px; height: 40px;
+    border: 4px solid var(--border);
+    border-top-color: var(--tvu-green);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--red);
+    background: #FEF2F2;
+    margin: 20px 32px;
+    border-radius: 12px;
+    border: 1px solid #FECACA;
+  }
+  .error-msg h3 { margin-bottom: 8px; }
+  .error-msg p { color: var(--text-muted); font-size: 14px; }
+  .error-msg code { background: #FFF; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+  /* ââ Content ââ */
+  .content { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* ââ Summary Strip ââ */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .summary-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .summary-card .label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .summary-card .value { font-size: 32px; font-weight: 800; }
+  .summary-card .sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .summary-card.green .value { color: var(--green); }
+  .summary-card.amber .value { color: var(--amber); }
+  .summary-card.red .value { color: var(--red); }
+  .summary-card.avg .value { color: var(--tvu-green); }
+  .summary-card.total .value { color: var(--tvu-black); }
+
+  /* ââ OKR Grid ââ */
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 28px 0 16px;
+    color: var(--tvu-black);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .badge {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .badge-rev { background: #DBEAFE; color: #1D4ED8; }
+  .badge-ops { background: #F3E8FF; color: #7C3AED; }
+
+  .okr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .okr-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--tvu-gray);
+    transition: box-shadow 0.2s;
+  }
+  .okr-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .okr-card.rag-G { border-left-color: var(--green); }
+  .okr-card.rag-A { border-left-color: var(--amber); }
+  .okr-card.rag-R { border-left-color: var(--red); }
+
+  .okr-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .okr-num { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .okr-name { font-size: 15px; font-weight: 700; color: var(--tvu-black); margin: 2px 0 6px; }
+  .okr-owner { font-size: 12px; color: var(--text-muted); }
+  .rag-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .rag-badge.G { background: #DCFCE7; color: #15803D; }
+  .rag-badge.A { background: #FEF3C7; color: #B45309; }
+  .rag-badge.R { background: #FEE2E2; color: #DC2626; }
+  .rag-badge.none { background: #F3F4F6; color: #9CA3AF; }
+
+  .okr-progress { margin-top: 12px; }
+  .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .progress-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: #E5E7EB;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+  .progress-bar-fill.G { background: var(--green); }
+  .progress-bar-fill.A { background: var(--amber); }
+  .progress-bar-fill.R { background: var(--red); }
+  .progress-bar-fill.none { background: var(--tvu-gray); }
+  .progress-pct { font-size: 14px; font-weight: 700; min-width: 44px; text-align: right; }
+  .progress-pct.G { color: var(--green); }
+  .progress-pct.A { color: var(--amber); }
+  .progress-pct.R { color: var(--red); }
+  .progress-pct.none { color: var(--tvu-gray); }
+
+  .okr-meta { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .meta-item { font-size: 11px; color: var(--text-muted); }
+  .meta-item strong { color: var(--text); }
+  .trend-up { color: var(--green); }
+  .trend-down { color: var(--red); }
+  .trend-flat { color: var(--text-muted); }
+
+  .okr-target {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .okr-target strong { color: var(--text); }
+
+  /* ââ Weekly Trend ââ */
+  .weekly-section {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    margin-top: 24px;
+    overflow-x: auto;
+  }
+  .weekly-section h3 { font-size: 16px; margin-bottom: 16px; }
+  .weekly-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .weekly-table th {
+    background: var(--tvu-black);
+    color: #FFF;
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .weekly-table th:first-child { text-align: left; border-radius: 8px 0 0 0; }
+  .weekly-table th:last-child { border-radius: 0 8px 0 0; }
+  .weekly-table td {
+    padding: 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .weekly-table tr:hover { background: #F9FAFB; }
+  .weekly-table td:first-child { text-align: left; font-weight: 600; }
+  .cell-val { font-size: 12px; }
+  .cell-empty { color: #D1D5DB; }
+
+  /* ââ Setup Notice ââ */
+  .setup-notice {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .setup-notice h3 { color: #B45309; margin-bottom: 8px; }
+  .setup-notice p { color: #92400E; font-size: 14px; line-height: 1.6; }
+  .setup-notice ol { color: #92400E; font-size: 14px; margin: 12px 0 0 20px; line-height: 2; }
+  .setup-notice code { background: #FFF; padding: 2px 6px; border-radius: 4px; font-size: 12px; border: 1px solid #FDE68A; }
+
+  /* ââ Footer ââ */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  @media (max-width: 900px) {
+    .summary-strip { grid-template-columns: repeat(3, 1fr); }
+    .okr-grid { grid-template-columns: 1fr; }
+    .content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1><span>TVU</span> IP Distribution â OKR Dashboard</h1>
+  </div>
+  <div class="header-right">
+    <span class="auto-badge"><span class="live-dot"></span>Auto-refresh 5 min</span>
+    <span class="last-updated" id="lastUpdated">Loading...</span>
+    <button class="refresh-btn" onclick="fetchAllData()">Refresh Now</button>
+  </div>
+</div>
+
+<div class="content" id="mainContent">
+  <div class="loading" id="loadingState">
+    <div class="spinner"></div>
+    <p>Connecting to Google Sheets...</p>
+  </div>
+</div>
+
+<script>
+// ââ CONFIG ââ
+const SHEET_ID = "14gZgY8OMAQ9KCe_bmRASPurBzgS6hsajELLz561fXMc";
+const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
+
+// Sheet names
+const SHEET_DASHBOARD = "OKR Dashboard";
+const SHEET_WEEKLY = "Weekly Log";
+
+// ââ Google Sheets CSV fetch via published URL ââ
+function sheetCsvUrl(sheetName) {
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+}
+
+// Parse CSV (handles quoted fields with commas)
+function parseCsv(text) {
+  const rows = [];
+  let current = "";
+  let inQuotes = false;
+  const lines = [];
+
+  // Split into lines respecting quoted newlines
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (inQuotes && text[i+1] === '"') { current += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (current.length > 0 || lines.length > 0) lines.push(current);
+      current = "";
+      if (ch === '\r' && text[i+1] === '\n') i++;
+    } else {
+      current += ch;
+    }
+  }
+  if (current.length > 0) lines.push(current);
+
+  for (const line of lines) {
+    const cells = [];
+    let cell = "";
+    let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (q && line[i+1] === '"') { cell += '"'; i++; }
+        else { q = !q; }
+      } else if (ch === ',' && !q) {
+        cells.push(cell.trim());
+        cell = "";
+      } else {
+        cell += ch;
+      }
+    }
+    cells.push(cell.trim());
+    rows.push(cells);
+  }
+  return rows;
+}
+
+async function fetchSheet(sheetName) {
+  const url = sheetCsvUrl(sheetName);
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${sheetName}`);
+  const text = await resp.text();
+  return parseCsv(text);
+}
+
+// ââ Data parsing ââ
+let okrData = [];
+let weeklyData = [];
+
+function parseOkrDashboard(rows) {
+  // Row 0 = title row, Row 1 = subtitle, Row 2 = blank, Row 3 = headers, Row 4+ = data
+  // But CSV might strip empty rows. Let's find the header row by looking for "#"
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    if (rows[i][0] === "#" || rows[i][0] === '"#"') { headerIdx = i; break; }
+  }
+  if (headerIdx === -1) {
+    // Try to find by looking for "OKR" in second column
+    for (let i = 0; i < Math.min(rows.length, 8); i++) {
+      if (rows[i][1] && rows[i][1].toLowerCase().includes("okr")) { headerIdx = i; break; }
+    }
+  }
+  if (headerIdx === -1) headerIdx = 3; // fallback
+
+  const okrs = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const row = rows[i];
+    const num = parseInt(row[0]);
+    if (isNaN(num) || num < 1 || num > 11) continue; // skip summary/blank rows
+
+    const currentVal = row[6] || "";
+    const pctVal = row[7] || "";
+    const ragVal = (row[8] || "").trim().toUpperCase();
+    const trend = (row[9] || "").trim();
+    const notes = row[10] || "";
+
+    // Parse % complete
+    let pct = null;
+    if (pctVal && pctVal !== "â" && pctVal !== "") {
+      const parsed = parseFloat(pctVal.replace("%", "").replace(",", ""));
+      if (!isNaN(parsed)) {
+        pct = pctVal.includes("%") ? parsed : (parsed <= 1 ? parsed * 100 : parsed);
+      }
+    }
+
+    // Determine RAG
+    let rag = "none";
+    if (ragVal === "G" || ragVal === "GREEN") rag = "G";
+    else if (ragVal === "A" || ragVal === "AMBER") rag = "A";
+    else if (ragVal === "R" || ragVal === "RED") rag = "R";
+    else if (pct !== null) {
+      if (pct >= 75) rag = "G";
+      else if (pct >= 40) rag = "A";
+      else rag = "R";
+    }
+
+    okrs.push({
+      num,
+      name: row[1] || "",
+      owner: row[2] || "",
+      support: row[3] || "",
+      tracker: row[4] || "",
+      target: row[5] || "",
+      current: currentVal,
+      pct,
+      rag,
+      trend,
+      notes
+    });
+  }
+  return okrs;
+}
+
+function parseWeeklyLog(rows) {
+  // Find header row
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(rows.length, 6); i++) {
+    if (rows[i][0] && rows[i][0].toLowerCase().includes("week")) { headerIdx = i; break; }
+  }
+  if (headerIdx === -1) headerIdx = 2;
+
+  const headers = rows[headerIdx];
+  const weeks = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row[0] || row[0].trim() === "") continue;
+    const week = {
+      week: row[0],
+      date: row[1] || "",
+      okrs: [],
+      actions: row[13] || ""
+    };
+    for (let c = 2; c < 13; c++) {
+      week.okrs.push(row[c] || "");
+    }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+// ââ Render ââ
+function ragLabel(rag) {
+  if (rag === "G") return "On Track";
+  if (rag === "A") return "At Risk";
+  if (rag === "R") return "Off Track";
+  return "No Data";
+}
+
+function trendIcon(trend) {
+  const t = (trend || "").trim();
+  if (t === "â" || t.toLowerCase().includes("up")) return `<span class="trend-up">&#x25B2;</span>`;
+  if (t === "â" || t.toLowerCase().includes("down")) return `<span class="trend-down">&#x25BC;</span>`;
+  return `<span class="trend-flat">&#x25CF;</span>`;
+}
+
+function renderDashboard() {
+  const main = document.getElementById("mainContent");
+  const totalOkrs = okrData.length;
+  const withData = okrData.filter(o => o.pct !== null);
+  const onTrack = okrData.filter(o => o.rag === "G").length;
+  const atRisk = okrData.filter(o => o.rag === "A").length;
+  const offTrack = okrData.filter(o => o.rag === "R").length;
+  const avgPct = withData.length > 0 ? (withData.reduce((s, o) => s + o.pct, 0) / withData.length) : 0;
+  const noData = totalOkrs - onTrack - atRisk - offTrack;
+
+  // Check if any data has been entered
+  const hasProgress = withData.length > 0;
+
+  let html = "";
+
+  // Setup notice if no data
+  if (!hasProgress) {
+    html += `
+    <div class="setup-notice">
+      <h3>No Progress Data Yet</h3>
+      <p>The dashboard is connected to your Google Sheet, but no progress values have been entered yet. To see live data:</p>
+      <ol>
+        <li>Open the <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" style="color:#B45309;font-weight:600;">OKR Tracker Google Sheet</a></li>
+        <li>Go to the <strong>OKR Dashboard</strong> tab</li>
+        <li>Fill in the <strong>"Current"</strong> column (G) with progress values (e.g., <code>0.65</code> for 65%)</li>
+        <li>Optionally update <strong>RAG</strong> (G/A/R) and <strong>Week Trend</strong> columns</li>
+        <li>Also log weekly snapshots in the <strong>Weekly Log</strong> tab</li>
+      </ol>
+      <p style="margin-top:12px;">This dashboard auto-refreshes every 5 minutes. You can also click <strong>Refresh Now</strong> above.</p>
+    </div>`;
+  }
+
+  // Summary strip
+  html += `
+  <div class="summary-strip">
+    <div class="summary-card total">
+      <div class="label">Total OKRs</div>
+      <div class="value">${totalOkrs}</div>
+      <div class="sub">${hasProgress ? `${withData.length} with data` : "No data entered yet"}</div>
+    </div>
+    <div class="summary-card green">
+      <div class="label">On Track</div>
+      <div class="value">${onTrack}</div>
+      <div class="sub">RAG = Green</div>
+    </div>
+    <div class="summary-card amber">
+      <div class="label">At Risk</div>
+      <div class="value">${atRisk}</div>
+      <div class="sub">RAG = Amber</div>
+    </div>
+    <div class="summary-card red">
+      <div class="label">Off Track</div>
+      <div class="value">${offTrack}</div>
+      <div class="sub">RAG = Red</div>
+    </div>
+    <div class="summary-card avg">
+      <div class="label">Avg Progress</div>
+      <div class="value">${hasProgress ? avgPct.toFixed(0) + "%" : "â"}</div>
+      <div class="sub">${hasProgress ? "Across tracked OKRs" : "Awaiting input"}</div>
+    </div>
+  </div>`;
+
+  // Revenue OKRs (1-6)
+  const revenueOkrs = okrData.filter(o => o.num >= 1 && o.num <= 6);
+  const opsOkrs = okrData.filter(o => o.num >= 7 && o.num <= 11);
+
+  html += `<div class="section-title">Revenue & Growth OKRs <span class="badge badge-rev">${revenueOkrs.length} OKRs</span></div>`;
+  html += `<div class="okr-grid">`;
+  for (const okr of revenueOkrs) {
+    html += renderOkrCard(okr);
+  }
+  html += `</div>`;
+
+  html += `<div class="section-title">Operational & Governance OKRs <span class="badge badge-ops">${opsOkrs.length} OKRs</span></div>`;
+  html += `<div class="okr-grid">`;
+  for (const okr of opsOkrs) {
+    html += renderOkrCard(okr);
+  }
+  html += `</div>`;
+
+  // Weekly trend table
+  if (weeklyData.length > 0) {
+    const hasAnyWeeklyData = weeklyData.some(w => w.okrs.some(v => v && v.trim() !== ""));
+    html += `
+    <div class="weekly-section">
+      <h3>Weekly Progress Log</h3>
+      ${!hasAnyWeeklyData ? '<p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">No weekly data entered yet. Fill in the <strong>Weekly Log</strong> tab in the Google Sheet.</p>' : ''}
+      <table class="weekly-table">
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th>Date</th>
+            <th>Revenue</th>
+            <th>Streams</th>
+            <th>Pipeline</th>
+            <th>Demand</th>
+            <th>Lighthouse</th>
+            <th>Partners</th>
+            <th>Solutions</th>
+            <th>Onboard</th>
+            <th>Provision</th>
+            <th>Reliability</th>
+            <th>Governance</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+    // Show last 12 weeks (or all if fewer)
+    const displayWeeks = weeklyData.slice(-12);
+    for (const w of displayWeeks) {
+      html += `<tr><td>${w.week}</td><td>${w.date}</td>`;
+      for (const val of w.okrs) {
+        if (val && val.trim() !== "") {
+          html += `<td class="cell-val">${val}</td>`;
+        } else {
+          html += `<td class="cell-empty">â</td>`;
+        }
+      }
+      html += `<td style="text-align:left;font-size:11px;max-width:200px;">${w.actions || '<span class="cell-empty">â</span>'}</td></tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+
+  // Footer
+  html += `
+  <div class="footer">
+    TVU Networks â IP Distribution OKR Dashboard | Source: <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" style="color:var(--tvu-green);">Google Sheet</a> | Auto-refreshes every 5 minutes
+  </div>`;
+
+  main.innerHTML = html;
+}
+
+function renderOkrCard(okr) {
+  const pctDisplay = okr.pct !== null ? okr.pct.toFixed(0) + "%" : "â";
+  const pctWidth = okr.pct !== null ? Math.min(okr.pct, 100) : 0;
+  const ragClass = okr.rag;
+
+  return `
+  <div class="okr-card rag-${ragClass}">
+    <div class="okr-header">
+      <div>
+        <div class="okr-num">OKR #${okr.num}</div>
+        <div class="okr-name">${okr.name}</div>
+        <div class="okr-owner">${okr.owner}</div>
+      </div>
+      <span class="rag-badge ${ragClass}">${ragLabel(ragClass)}</span>
+    </div>
+    <div class="okr-progress">
+      <div class="progress-row">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill ${ragClass}" style="width:${pctWidth}%"></div>
+        </div>
+        <span class="progress-pct ${ragClass}">${pctDisplay}</span>
+      </div>
+    </div>
+    <div class="okr-meta">
+      ${okr.current ? `<div class="meta-item"><strong>Current:</strong> ${okr.current}</div>` : ''}
+      ${okr.trend ? `<div class="meta-item"><strong>Trend:</strong> ${trendIcon(okr.trend)} ${okr.trend}</div>` : ''}
+      ${okr.notes ? `<div class="meta-item"><strong>Notes:</strong> ${okr.notes}</div>` : ''}
+    </div>
+    <div class="okr-target">
+      <strong>Target:</strong> ${okr.target}
+    </div>
+  </div>`;
+}
+
+// ââ Main fetch ââ
+async function fetchAllData() {
+  const main = document.getElementById("mainContent");
+  try {
+    // Show subtle loading indicator (don't replace content on refresh)
+    const refreshBtn = document.querySelector(".refresh-btn");
+    if (refreshBtn) { refreshBtn.textContent = "Refreshing..."; refreshBtn.disabled = true; }
+
+    const [dashRows, weeklyRows] = await Promise.all([
+      fetchSheet(SHEET_DASHBOARD),
+      fetchSheet(SHEET_WEEKLY)
+    ]);
+
+    okrData = parseOkrDashboard(dashRows);
+    weeklyData = parseWeeklyLog(weeklyRows);
+
+    renderDashboard();
+    document.getElementById("lastUpdated").textContent = "Updated: " + new Date().toLocaleTimeString();
+
+    if (refreshBtn) { refreshBtn.textContent = "Refresh Now"; refreshBtn.disabled = false; }
+  } catch (err) {
+    console.error("Fetch error:", err);
+    // Only show error if we have no data yet
+    if (okrData.length === 0) {
+      main.innerHTML = `
+      <div class="error-msg">
+        <h3>Could not connect to Google Sheets</h3>
+        <p>The Google Sheet may not be publicly accessible. To fix this:</p>
+        <ol style="text-align:left;margin:12px auto;max-width:500px;line-height:2;">
+          <li>Open the <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank">OKR Tracker Sheet</a></li>
+          <li>Click <strong>File â Share â Publish to web</strong></li>
+          <li>Select <strong>Entire Document</strong> and click <strong>Publish</strong></li>
+          <li>Also ensure <strong>Share</strong> is set to "Anyone with the link can view"</li>
+          <li>Refresh this dashboard</li>
+        </ol>
+        <p style="margin-top:12px;font-size:12px;">Error: <code>${err.message}</code></p>
+      </div>`;
+    } else {
+      // We have cached data, just note the error
+      document.getElementById("lastUpdated").textContent = "Refresh failed â showing cached data";
+    }
+    const refreshBtn = document.querySelector(".refresh-btn");
+    if (refreshBtn) { refreshBtn.textContent = "Retry"; refreshBtn.disabled = false; }
+  }
+}
+
+// ââ Init ââ
+fetchAllData();
+setInterval(fetchAllData, REFRESH_INTERVAL);
+</script>
+</body>
+</html>
