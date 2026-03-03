@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TVU IP Distribution â OKR Dashboard (Live)</title>
+<title>TVU IP Distribution &#8212; OKR Dashboard (Live)</title>
 <style>
   :root {
     --tvu-green: #2AC93A;
@@ -27,7 +27,7 @@
     min-height: 100vh;
   }
 
-  /* ââ Header ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Header Ã¢ÂÂÃ¢ÂÂ */
   .header {
     background: var(--tvu-black);
     padding: 18px 32px;
@@ -74,7 +74,7 @@
     50% { opacity: 0.3; }
   }
 
-  /* ââ Loading ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Loading Ã¢ÂÂÃ¢ÂÂ */
   .loading {
     text-align: center;
     padding: 80px 20px;
@@ -103,10 +103,10 @@
   .error-msg p { color: var(--text-muted); font-size: 14px; }
   .error-msg code { background: #FFF; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 
-  /* ââ Content ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Content Ã¢ÂÂÃ¢ÂÂ */
   .content { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
 
-  /* ââ Summary Strip ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Summary Strip Ã¢ÂÂÃ¢ÂÂ */
   .summary-strip {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -130,7 +130,7 @@
   .summary-card.avg .value { color: var(--tvu-green); }
   .summary-card.total .value { color: var(--tvu-black); }
 
-  /* ââ OKR Grid ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ OKR Grid Ã¢ÂÂÃ¢ÂÂ */
   .section-title {
     font-size: 18px;
     font-weight: 700;
@@ -223,7 +223,7 @@
   }
   .okr-target strong { color: var(--text); }
 
-  /* ââ Weekly Trend ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Weekly Trend Ã¢ÂÂÃ¢ÂÂ */
   .weekly-section {
     background: var(--card-bg);
     border-radius: 12px;
@@ -255,7 +255,7 @@
   .cell-val { font-size: 12px; }
   .cell-empty { color: #D1D5DB; }
 
-  /* ââ Setup Notice ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Setup Notice Ã¢ÂÂÃ¢ÂÂ */
   .setup-notice {
     background: #FFFBEB;
     border: 1px solid #FDE68A;
@@ -268,7 +268,7 @@
   .setup-notice ol { color: #92400E; font-size: 14px; margin: 12px 0 0 20px; line-height: 2; }
   .setup-notice code { background: #FFF; padding: 2px 6px; border-radius: 4px; font-size: 12px; border: 1px solid #FDE68A; }
 
-  /* ââ Footer ââ */
+  /* Ã¢ÂÂÃ¢ÂÂ Footer Ã¢ÂÂÃ¢ÂÂ */
   .footer {
     text-align: center;
     padding: 24px;
@@ -289,7 +289,7 @@
 
 <div class="header">
   <div class="header-left">
-    <h1><span>TVU</span> IP Distribution â OKR Dashboard</h1>
+    <h1><span>TVU</span> IP Distribution Ã¢ÂÂ OKR Dashboard</h1>
   </div>
   <div class="header-right">
     <span class="auto-badge"><span class="live-dot"></span>Auto-refresh 5 min</span>
@@ -306,7 +306,7 @@
 </div>
 
 <script>
-// ââ CONFIG ââ
+// Ã¢ÂÂÃ¢ÂÂ CONFIG Ã¢ÂÂÃ¢ÂÂ
 const SHEET_ID = "14gZgY8OMAQ9KCe_bmRASPurBzgS6hsajELLz561fXMc";
 const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 
@@ -314,7 +314,7 @@ const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const SHEET_DASHBOARD = "OKR Dashboard";
 const SHEET_WEEKLY = "Weekly Log";
 
-// ââ Google Sheets CSV fetch via published URL ââ
+// Ã¢ÂÂÃ¢ÂÂ Google Sheets CSV fetch via published URL Ã¢ÂÂÃ¢ÂÂ
 function sheetCsvUrl(sheetName) {
   return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
 }
@@ -366,13 +366,18 @@ function parseCsv(text) {
 
 async function fetchSheet(sheetName) {
   const url = sheetCsvUrl(sheetName);
-  const resp = await fetch(url);
+  // Apps Script web apps redirect; fetch follows redirects by default
+  const resp = await fetch(url, { redirect: 'follow' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${sheetName}`);
   const text = await resp.text();
+  // Check if we got HTML (login page) instead of CSV
+  if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+    throw new Error('Authentication required — please sign in to your TVU Networks Google account');
+  }
   return parseCsv(text);
 }
 
-// ââ Data parsing ââ
+// Ã¢ÂÂÃ¢ÂÂ Data parsing Ã¢ÂÂÃ¢ÂÂ
 let okrData = [];
 let weeklyData = [];
 
@@ -405,7 +410,7 @@ function parseOkrDashboard(rows) {
 
     // Parse % complete
     let pct = null;
-    if (pctVal && pctVal !== "â" && pctVal !== "") {
+    if (pctVal && pctVal !== "Ã¢ÂÂ" && pctVal !== "") {
       const parsed = parseFloat(pctVal.replace("%", "").replace(",", ""));
       if (!isNaN(parsed)) {
         pct = pctVal.includes("%") ? parsed : (parsed <= 1 ? parsed * 100 : parsed);
@@ -467,7 +472,7 @@ function parseWeeklyLog(rows) {
   return weeks;
 }
 
-// ââ Render ââ
+// Ã¢ÂÂÃ¢ÂÂ Render Ã¢ÂÂÃ¢ÂÂ
 function ragLabel(rag) {
   if (rag === "G") return "On Track";
   if (rag === "A") return "At Risk";
@@ -477,8 +482,8 @@ function ragLabel(rag) {
 
 function trendIcon(trend) {
   const t = (trend || "").trim();
-  if (t === "â" || t.toLowerCase().includes("up")) return `<span class="trend-up">&#x25B2;</span>`;
-  if (t === "â" || t.toLowerCase().includes("down")) return `<span class="trend-down">&#x25BC;</span>`;
+  if (t === "Ã¢ÂÂ" || t.toLowerCase().includes("up")) return `<span class="trend-up">&#x25B2;</span>`;
+  if (t === "Ã¢ÂÂ" || t.toLowerCase().includes("down")) return `<span class="trend-down">&#x25BC;</span>`;
   return `<span class="trend-flat">&#x25CF;</span>`;
 }
 
@@ -539,7 +544,7 @@ function renderDashboard() {
     </div>
     <div class="summary-card avg">
       <div class="label">Avg Progress</div>
-      <div class="value">${hasProgress ? avgPct.toFixed(0) + "%" : "â"}</div>
+      <div class="value">${hasProgress ? avgPct.toFixed(0) + "%" : "Ã¢ÂÂ"}</div>
       <div class="sub">${hasProgress ? "Across tracked OKRs" : "Awaiting input"}</div>
     </div>
   </div>`;
@@ -598,10 +603,10 @@ function renderDashboard() {
         if (val && val.trim() !== "") {
           html += `<td class="cell-val">${val}</td>`;
         } else {
-          html += `<td class="cell-empty">â</td>`;
+          html += `<td class="cell-empty">Ã¢ÂÂ</td>`;
         }
       }
-      html += `<td style="text-align:left;font-size:11px;max-width:200px;">${w.actions || '<span class="cell-empty">â</span>'}</td></tr>`;
+      html += `<td style="text-align:left;font-size:11px;max-width:200px;">${w.actions || '<span class="cell-empty">Ã¢ÂÂ</span>'}</td></tr>`;
     }
     html += `</tbody></table></div>`;
   }
@@ -609,14 +614,14 @@ function renderDashboard() {
   // Footer
   html += `
   <div class="footer">
-    TVU Networks â IP Distribution OKR Dashboard | Source: <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" style="color:var(--tvu-green);">Google Sheet</a> | Auto-refreshes every 5 minutes
+    TVU Networks Ã¢ÂÂ IP Distribution OKR Dashboard | Source: <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" style="color:var(--tvu-green);">Google Sheet</a> | Auto-refreshes every 5 minutes
   </div>`;
 
   main.innerHTML = html;
 }
 
 function renderOkrCard(okr) {
-  const pctDisplay = okr.pct !== null ? okr.pct.toFixed(0) + "%" : "â";
+  const pctDisplay = okr.pct !== null ? okr.pct.toFixed(0) + "%" : "Ã¢ÂÂ";
   const pctWidth = okr.pct !== null ? Math.min(okr.pct, 100) : 0;
   const ragClass = okr.rag;
 
@@ -649,7 +654,7 @@ function renderOkrCard(okr) {
   </div>`;
 }
 
-// ââ Main fetch ââ
+// Ã¢ÂÂÃ¢ÂÂ Main fetch Ã¢ÂÂÃ¢ÂÂ
 async function fetchAllData() {
   const main = document.getElementById("mainContent");
   try {
@@ -679,7 +684,7 @@ async function fetchAllData() {
         <p>The Google Sheet may not be publicly accessible. To fix this:</p>
         <ol style="text-align:left;margin:12px auto;max-width:500px;line-height:2;">
           <li>Open the <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank">OKR Tracker Sheet</a></li>
-          <li>Click <strong>File â Share â Publish to web</strong></li>
+          <li>Click <strong>File Ã¢ÂÂ Share Ã¢ÂÂ Publish to web</strong></li>
           <li>Select <strong>Entire Document</strong> and click <strong>Publish</strong></li>
           <li>Also ensure <strong>Share</strong> is set to "Anyone with the link can view"</li>
           <li>Refresh this dashboard</li>
@@ -688,14 +693,14 @@ async function fetchAllData() {
       </div>`;
     } else {
       // We have cached data, just note the error
-      document.getElementById("lastUpdated").textContent = "Refresh failed â showing cached data";
+      document.getElementById("lastUpdated").textContent = "Refresh failed Ã¢ÂÂ showing cached data";
     }
     const refreshBtn = document.querySelector(".refresh-btn");
     if (refreshBtn) { refreshBtn.textContent = "Retry"; refreshBtn.disabled = false; }
   }
 }
 
-// ââ Init ââ
+// Ã¢ÂÂÃ¢ÂÂ Init Ã¢ÂÂÃ¢ÂÂ
 fetchAllData();
 setInterval(fetchAllData, REFRESH_INTERVAL);
 </script>
